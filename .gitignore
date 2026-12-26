@@ -14,9 +14,12 @@ yarn-error.log*
 # tests
 coverage
 
-# build
-build
+# cloudflare
+.wrangler
+.dev.vars
+worker-configuration.d.ts
 
 *.pem
 
 .idea
+d1-import.sql

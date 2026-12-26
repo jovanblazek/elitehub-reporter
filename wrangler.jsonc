@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ed-reporter",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-15",
+  "observability": { "enabled": true },
+  // UTC: hourly during the day, every three hours at night
+  "triggers": { "crons": ["5 0,3,6,8-18,21 * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ed-reporter",
+      // Placeholder: replace with the id printed by `wrangler d1 create ed-reporter`
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "queues": {
+    "producers": [{ "binding": "DELIVERIES", "queue": "ed-reporter-deliveries" }],
+    "consumers": [
+      {
+        "queue": "ed-reporter-deliveries",
+        // One Discord request per message, so a batch stays far below the
+        // 50 subrequests a free-plan invocation may make.
+        "max_batch_size": 10,
+        "max_batch_timeout": 1,
+        "max_retries": 10,
+        // A single consumer keeps us clear of Discord's global rate limit
+        "max_concurrency": 1,
+      },
+    ],
+  },
+  "secrets": { "required": ["BOT_TOKEN", "DISCORD_PUBLIC_KEY", "DEEPL_API_KEY"] },
+}

@@ -1,19 +1,23 @@
 {
   "name": "ed-reporter",
   "version": "1.1.2",
-  "description": "Discord bot for reporting Galnet news",
-  "main": "index.js",
+  "description": "Discord bot for reporting Galnet news, running on Cloudflare Workers",
   "private": true,
   "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "register-commands:dev": "ts-node src/utils/registerCommands.ts dev",
-    "register-commands:prod": "ts-node src/utils/registerCommands.ts prod",
-    "migrate": "prisma migrate deploy",
-    "migrate:dev": "prisma migrate dev",
-    "generate-types": "prisma generate",
-    "build": "tsc",
-    "typecheck": "tsc --noEmit",
-    "start": "cd build && node index.js"
+    "dev": "wrangler dev --test-scheduled",
+    "deploy": "wrangler deploy",
+    "types": "wrangler types",
+    "typecheck": "wrangler types && tsc",
+    "test": "vitest run",
+    "lint": "wrangler types && oxlint",
+    "lint:fix": "wrangler types && oxlint --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "migrate:dev": "wrangler d1 migrations apply DB --local",
+    "migrate:prod": "wrangler d1 migrations apply DB --remote",
+    "register-commands:dev": "node --env-file=.env scripts/register-commands.ts dev",
+    "register-commands:prod": "node --env-file=.env scripts/register-commands.ts prod",
+    "check:connectivity": "wrangler dev --remote -c scripts/connectivity/wrangler.jsonc"
   },
   "repository": {
     "type": "git",
@@ -25,45 +29,11 @@
     "url": "https://github.com/jovanblazek/ED-Reporter/issues"
   },
   "homepage": "https://github.com/jovanblazek/ED-Reporter#readme",
-  "devDependencies": {
-    "@semantic-release/changelog": "^6.0.3",
-    "@semantic-release/git": "^10.0.1",
-    "@semantic-release/npm": "^11.0.3",
-    "@sudolabs-io/eslint-config-sudolabs": "^1.5.66",
-    "@types/koa": "3.0.2",
-    "@types/lodash": "4.17.24",
-    "@types/node": "22.19.7",
-    "@types/node-cron": "^3.0.2",
-    "@typescript-eslint/eslint-plugin": "^5.33.1",
-    "@typescript-eslint/parser": "^5.33.1",
-    "conventional-changelog-conventionalcommits": "^6.1.0",
-    "eslint": "^8.22.0",
-    "eslint-config-airbnb-base": "^15.0.0",
-    "eslint-config-airbnb-typescript": "^17.0.0",
-    "eslint-config-prettier": "^8.5.0",
-    "eslint-plugin-import": "^2.26.0",
-    "eslint-plugin-prettier": "^4.2.1",
-    "eslint-plugin-simple-import-sort": "^7.0.0",
-    "prisma": "6.19.3",
-    "semantic-release": "^21.0.7",
-    "ts-node": "10.9.2",
-    "tsx": "^4.22.1",
-    "typescript": "5.9.3"
-  },
   "dependencies": {
-    "@discordjs/rest": "2.6.1",
-    "@prisma/client": "6.19.3",
-    "deepl-node": "1.27.0",
-    "discord.js": "14.26.4",
-    "dotenv": "^16.0.1",
-    "got": "^11.8.5",
-    "koa": "3.2.0",
-    "lodash": "4.18.1",
-    "node-cron": "^3.0.2",
-    "winston": "^3.8.1"
+    "discord-api-types": "0.38.65"
   },
   "engines": {
-    "node": "^22.14.0"
+    "node": ">=26.13"
   },
   "release": {
     "branches": [
@@ -136,5 +106,21 @@
         }
       ]
     }
+  },
+  "type": "module",
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.13.2",
+    "@semantic-release/changelog": "8.0.0",
+    "@semantic-release/git": "12.0.0",
+    "@semantic-release/npm": "14.0.1",
+    "@types/node": "26.6.12",
+    "conventional-changelog-conventionalcommits": "10.4.3",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "prettier": "3.10.3",
+    "semantic-release": "26.0.3",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0"
   }
 }

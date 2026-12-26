@@ -45,28 +45,53 @@ Reporter can be setup just once per server.
 | `subscribe`   | Setup/update preferences |
 | `unsubscribe` | Remove saved preferences |
 
-## 💻 Environment Setup
+## ⚙️ How it works
 
-1. Create an app with a bot on Discord developer portal
-2. Copy `.env.example` file to `.env` file and fill in the values.
-3. Set your development server ID and bot token in `.env` file.
-4. Run `docker-compose up` to start the DB.
-5. Run `npm run migrate` to create the tables.
-6. Install the dependencies with `npm install`.
-7. Run `npm run register-commands dev` to register the commands on your testing server.
-8. Run `npm run dev` to start the bot.
+Reporter runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/) and fits the free plan. One Worker (`src/index.ts`) has three entry points:
 
-## 💿 Migrations
+- `fetch` answers slash commands, which Discord sends over HTTP
+- `scheduled` checks Galnet 15 times a day, translates and saves new articles, and queues one delivery per article and subscribed server
+- `queue` sends the deliveries to Discord in batches of 10, and retries only the ones that fail
 
-After changing the prisma schema, create a migration using following command:
+Subscribers and articles are stored in D1 (SQLite).
 
+## 💻 Development
+
+Requires the Node.js version from `.nvmrc`. It is only used for tooling, the bot itself runs on the Workers runtime.
+
+1. Create an app with a bot on the Discord developer portal
+2. Copy `.env.example` to `.env` and fill in the values
+3. `npm install`
+4. `npm run migrate:dev` to create the local database
+5. `npm run dev` to start the Worker on `http://localhost:8787`
+
+Trigger a news check with `curl "http://localhost:8787/__scheduled"`. To use slash commands, expose the port through a tunnel, set its URL as the _Interactions Endpoint URL_ of your development app, and run `npm run register-commands:dev`.
+
+Run `npm test`, `npm run typecheck` and `npm run lint` before pushing.
+
+## 🚀 Deployment
+
+1. `npx wrangler login`
+2. `npm run check:connectivity`, then open the printed URL. All services must report `"ok": true`, which shows they accept requests from Cloudflare
+3. `npx wrangler d1 create ed-reporter`, then put the printed `database_id` into `wrangler.jsonc`
+4. `npx wrangler queues create ed-reporter-deliveries`
+5. `npm run migrate:prod`
+6. `npx wrangler secret put <name>` for `BOT_TOKEN`, `DISCORD_PUBLIC_KEY` and `DEEPL_API_KEY`. Accept when asked to create the Worker
+7. `npm run deploy`
+8. Set the Worker URL as the _Interactions Endpoint URL_ in the Discord developer portal
+9. `npm run register-commands:prod`
+
+### Migrating from the Postgres version
+
+Stop the old bot first, or both will post the news. Then, between steps 5 and 6 above:
+
+```sh
+psql "$POSTGRES_CONNECTION_STRING" -At -f scripts/export-postgres.sql > d1-import.sql
+npx wrangler d1 execute DB --remote --file d1-import.sql
 ```
-prisma migrate dev --name added_column
-```
 
-Whenever you make changes to your Prisma schema in the future, you manually need to invoke `prisma generate` in order to accommodate the changes in your Prisma Client API.
+Keep the Postgres data until the new version has delivered some news. To roll back, clear the _Interactions Endpoint URL_ and start the old bot again.
 
 ## 📖 Translations
 
-Bot utilizes [DeepL API](https://www.deepl.com/pro-api) for translating the Galnet articles. To get your API key, go to [DeepL](https://www.deepl.com/pro-api) and create a developer account for free.
-The translations are turned off in `development` environment to save API quota. In order to turn on the translations, you need to set `NODE_ENV=production` in `.env` file.
+The bot uses the [DeepL API](https://www.deepl.com/pro-api) to translate Galnet articles. Without a `DEEPL_API_KEY`, or when DeepL fails, Czech subscribers get the English text.
