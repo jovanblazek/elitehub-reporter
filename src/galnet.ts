@@ -1,7 +1,7 @@
 import type { Article } from './types.ts'
 import { USER_AGENT } from './userAgent.ts'
 
-export const GALNET_URL =
+const GALNET_URL =
   'https://cms.zaonce.net/en-GB/jsonapi/node/galnet_article?sort=-created&page%5Blimit%5D=10'
 
 type GalnetResponse = {

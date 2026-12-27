@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "wrangler dev --test-scheduled",
     "deploy": "wrangler deploy",
-    "types": "wrangler types",
     "typecheck": "wrangler types && tsc",
     "test": "vitest run",
     "lint": "wrangler types && oxlint",
@@ -16,8 +15,7 @@
     "migrate:dev": "wrangler d1 migrations apply DB --local",
     "migrate:prod": "wrangler d1 migrations apply DB --remote",
     "register-commands:dev": "node --env-file=.env scripts/register-commands.ts dev",
-    "register-commands:prod": "node --env-file=.env scripts/register-commands.ts prod",
-    "check:connectivity": "wrangler dev --remote -c scripts/connectivity/wrangler.jsonc"
+    "register-commands:prod": "node --env-file=.env scripts/register-commands.ts prod"
   },
   "repository": {
     "type": "git",

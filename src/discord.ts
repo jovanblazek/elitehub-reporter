@@ -2,7 +2,7 @@ import type { APIEmbed, RESTPostAPIChannelMessageJSONBody } from 'discord-api-ty
 import type { Article } from './types.ts'
 import { USER_AGENT } from './userAgent.ts'
 
-const DISCORD_API = 'https://discord.com/api/v10'
+export const DISCORD_API = 'https://discord.com/api/v10'
 
 const TITLE_LIMIT = 256
 const DESCRIPTION_LIMIT = 4096
@@ -47,24 +47,6 @@ const createNonce = async (channelId: string, galnetId: string) => {
   return digest.toHex().slice(0, NONCE_LIMIT)
 }
 
-/** The body is not JSON when the error comes from a proxy in front of Discord. */
-const parseError = (body: string): { code?: number; retryAfter?: number } => {
-  let error: unknown
-  try {
-    error = JSON.parse(body)
-  } catch {
-    return {}
-  }
-  if (typeof error !== 'object' || error === null) {
-    return {}
-  }
-  return {
-    ...('code' in error && typeof error.code === 'number' && { code: error.code }),
-    ...('retry_after' in error &&
-      typeof error.retry_after === 'number' && { retryAfter: error.retry_after }),
-  }
-}
-
 export const sendArticle = async (
   token: string,
   channelId: string,
@@ -90,20 +72,23 @@ export const sendArticle = async (
     return { type: 'sent' }
   }
 
-  const body = await response.text()
-  const error = parseError(body)
-  const reason = `Discord responded with ${response.status}: ${body.slice(0, 300)}`
+  // The body is not JSON when the error comes from a proxy in front of Discord
+  const error = await response
+    .clone()
+    .json<{ code?: number; retry_after?: number } | null>()
+    .catch(() => null)
+  const reason = `Discord responded with ${response.status}: ${(await response.text()).slice(0, 300)}`
 
   if (response.status === 429) {
-    const seconds = error.retryAfter ?? Number(response.headers.get('Retry-After'))
+    const seconds = error?.retry_after ?? Number(response.headers.get('Retry-After'))
     return { type: 'retry', reason, ...(seconds > 0 && { delaySeconds: Math.ceil(seconds) }) }
   }
-  if (error.code === UNKNOWN_CHANNEL || error.code === MISSING_ACCESS) {
+  if (error?.code === UNKNOWN_CHANNEL || error?.code === MISSING_ACCESS) {
     return { type: 'unreachable' }
   }
   // Other client errors are permanent only if Discord itself reported them.
   // 401 means our token is wrong, which is fixable without losing the news.
-  if (response.status < 500 && response.status !== 401 && error.code !== undefined) {
+  if (response.status < 500 && response.status !== 401 && error?.code !== undefined) {
     return { type: 'rejected', reason }
   }
   return { type: 'retry', reason }

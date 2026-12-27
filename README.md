@@ -72,25 +72,31 @@ Run `npm test`, `npm run typecheck` and `npm run lint` before pushing.
 ## 🚀 Deployment
 
 1. `npx wrangler login`
-2. `npm run check:connectivity`, then open the printed URL. All services must report `"ok": true`, which shows they accept requests from Cloudflare
-3. `npx wrangler d1 create ed-reporter`, then put the printed `database_id` into `wrangler.jsonc`
-4. `npx wrangler queues create ed-reporter-deliveries`
-5. `npm run migrate:prod`
-6. `npx wrangler secret put <name>` for `BOT_TOKEN`, `DISCORD_PUBLIC_KEY` and `DEEPL_API_KEY`. Accept when asked to create the Worker
-7. `npm run deploy`
-8. Set the Worker URL as the _Interactions Endpoint URL_ in the Discord developer portal
-9. `npm run register-commands:prod`
+2. `npx wrangler d1 create ed-reporter`, then put the printed `database_id` into `wrangler.jsonc`
+3. `npx wrangler queues create ed-reporter-deliveries`
+4. `npm run migrate:prod`
+5. `npx wrangler secret put <name>` for `BOT_TOKEN`, `DISCORD_PUBLIC_KEY` and `DEEPL_API_KEY`. Accept when asked to create the Worker
+6. `npm run deploy`
+7. Set the Worker URL as the _Interactions Endpoint URL_ in the Discord developer portal
+8. `npm run register-commands:prod`
+9. Run `npx wrangler tail` during the next news check (see the cron in `wrangler.jsonc`) to confirm it succeeds
 
 ### Migrating from the Postgres version
 
-Stop the old bot first, or both will post the news. Then, between steps 5 and 6 above:
+Stop the old bot first, or both will post the news. Then, between steps 4 and 5 above:
 
 ```sh
 psql "$POSTGRES_CONNECTION_STRING" -At -f scripts/export-postgres.sql > d1-import.sql
 npx wrangler d1 execute DB --remote --file d1-import.sql
 ```
 
-Keep the Postgres data until the new version has delivered some news. To roll back, clear the _Interactions Endpoint URL_ and start the old bot again.
+If `psql` rejects the connection string, remove the `?schema=...` that Prisma adds to it.
+
+Keep the Postgres data until the new version has delivered some news. To roll back:
+
+1. Set `"crons": []` in `wrangler.jsonc` and run `npm run deploy`, or both bots will post the news
+2. Clear the _Interactions Endpoint URL_
+3. Start the old bot again. It does not know about subscription changes made since the migration, and may repost the latest articles
 
 ## 📖 Translations
 

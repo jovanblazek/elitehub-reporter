@@ -24,7 +24,8 @@
         // 50 subrequests a free-plan invocation may make.
         "max_batch_size": 10,
         "max_batch_timeout": 1,
-        "max_retries": 10,
+        // With the backoff in deliveries.ts, about 19 hours. Queues keep messages for 24.
+        "max_retries": 25,
         // A single consumer keeps us clear of Discord's global rate limit
         "max_concurrency": 1,
       },

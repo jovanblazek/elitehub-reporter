@@ -1,4 +1,5 @@
 import { COMMANDS } from '../src/commands.ts'
+import { DISCORD_API } from '../src/discord.ts'
 import { USER_AGENT } from '../src/userAgent.ts'
 
 const { APP_ID, BOT_TOKEN, TESTING_GUILD_ID } = process.env
@@ -12,18 +13,15 @@ if (!APP_ID || !BOT_TOKEN || (target === 'dev' && !TESTING_GUILD_ID)) {
 }
 
 const scope = target === 'dev' ? `/guilds/${TESTING_GUILD_ID}` : ''
-const response = await fetch(
-  `https://discord.com/api/v10/applications/${APP_ID}${scope}/commands`,
-  {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bot ${BOT_TOKEN}`,
-      'Content-Type': 'application/json',
-      'User-Agent': USER_AGENT,
-    },
-    body: JSON.stringify(COMMANDS),
-  }
-)
+const response = await fetch(`${DISCORD_API}/applications/${APP_ID}${scope}/commands`, {
+  method: 'PUT',
+  headers: {
+    Authorization: `Bot ${BOT_TOKEN}`,
+    'Content-Type': 'application/json',
+    'User-Agent': USER_AGENT,
+  },
+  body: JSON.stringify(COMMANDS),
+})
 if (!response.ok) {
   throw new Error(`Discord responded with ${response.status}: ${await response.text()}`)
 }
