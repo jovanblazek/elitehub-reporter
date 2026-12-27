@@ -45,28 +45,42 @@ Reporter can be setup just once per server.
 | `subscribe`   | Setup/update preferences |
 | `unsubscribe` | Remove saved preferences |
 
-## 💻 Environment Setup
+## ⚙️ How it works
 
-1. Create an app with a bot on Discord developer portal
-2. Copy `.env.example` file to `.env` file and fill in the values.
-3. Set your development server ID and bot token in `.env` file.
-4. Run `docker-compose up` to start the DB.
-5. Run `npm run migrate` to create the tables.
-6. Install the dependencies with `npm install`.
-7. Run `npm run register-commands dev` to register the commands on your testing server.
-8. Run `npm run dev` to start the bot.
+Reporter is a single Rust binary that stores its data in one SQLite file. It keeps a connection to Discord for slash commands, and checks Galnet at startup and then 15 times a day.
 
-## 💿 Migrations
+A new article is translated, saved, and scheduled for every subscribed server. Servers that Discord could not deliver to are retried every five minutes, also after a restart.
 
-After changing the prisma schema, create a migration using following command:
+## 💻 Development
 
+Requires stable [Rust](https://rustup.rs) and a C compiler.
+
+1. Create an app with a bot on the Discord developer portal, and add it to a testing server
+2. Copy `.env.example` to `.env` and fill in the values
+3. Run `set -a; . ./.env; set +a; cargo run`
+
+The bot registers its slash commands when it starts. Data is stored in `reporter.db`, or in the file set by `DATABASE_PATH`.
+
+Run `cargo fmt`, `cargo clippy --all-targets` and `cargo test` before pushing.
+
+## 🚀 Deployment
+
+With `.env` filled in, run `docker compose up -d --build`. When you deploy the `Dockerfile` in another way, mount a persistent volume to `/data`, or all subscriptions are lost on redeploy.
+
+### Migrating from the Postgres version
+
+Stop the old bot first, or both will answer commands and post the news. Then, before starting the new one:
+
+```sh
+(cat src/schema.sql && psql "$POSTGRES_CONNECTION_STRING" -At -f scripts/export-postgres.sql) > import.sql
+docker compose build
+docker compose run --rm -T bot sh -c 'apk add -q sqlite && sqlite3 /data/reporter.db' < import.sql
 ```
-prisma migrate dev --name added_column
-```
 
-Whenever you make changes to your Prisma schema in the future, you manually need to invoke `prisma generate` in order to accommodate the changes in your Prisma Client API.
+If `psql` rejects the connection string, remove the `?schema=...` that Prisma adds to it.
+
+Keep the Postgres data until the new version has delivered some news. To roll back, stop the new bot and start the old one again. It does not know about subscription changes made since the migration, and may repost the latest articles.
 
 ## 📖 Translations
 
-Bot utilizes [DeepL API](https://www.deepl.com/pro-api) for translating the Galnet articles. To get your API key, go to [DeepL](https://www.deepl.com/pro-api) and create a developer account for free.
-The translations are turned off in `development` environment to save API quota. In order to turn on the translations, you need to set `NODE_ENV=production` in `.env` file.
+The bot uses the [DeepL API](https://www.deepl.com/pro-api) to translate Galnet articles. Without a `DEEPL_API_KEY`, or when DeepL fails, Czech subscribers get the English text.
