@@ -1,0 +1,64 @@
+{
+  "branches": [
+    "main"
+  ],
+  "plugins": [
+    "@semantic-release/commit-analyzer",
+    "@semantic-release/release-notes-generator",
+    [
+      "@semantic-release/changelog",
+      {
+        "changelogFile": "./CHANGELOG.md"
+      }
+    ],
+    "@semantic-release/github",
+    [
+      "@semantic-release/git",
+      {
+        "assets": [
+          "CHANGELOG.md"
+        ]
+      }
+    ]
+  ],
+  "preset": "conventionalcommits",
+  "presetConfig": {
+    "types": [
+      {
+        "type": "feat",
+        "section": ":sparkles: Features",
+        "hidden": false
+      },
+      {
+        "type": "fix",
+        "section": ":bug: Bug Fixes",
+        "hidden": false
+      },
+      {
+        "type": "enh",
+        "section": ":up: Enhancements",
+        "hidden": false
+      },
+      {
+        "type": "revert",
+        "section": ":rewind: Reverts",
+        "hidden": false
+      },
+      {
+        "type": "docs",
+        "section": ":books: Documentation",
+        "hidden": false
+      },
+      {
+        "type": "chore",
+        "section": ":octopus: Miscellaneous Chores",
+        "hidden": false
+      },
+      {
+        "type": "test",
+        "section": ":white_check_mark: Tests",
+        "hidden": false
+      }
+    ]
+  }
+}

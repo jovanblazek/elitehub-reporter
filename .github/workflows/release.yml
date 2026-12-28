@@ -9,20 +9,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
-          node-version: "lts/*"
-
-      - name: Install dependencies
-        run: npm ci
+          node-version: 26
 
       - name: Release
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASE_GITHUB_TOKEN }}
-        run: npx semantic-release
+        run: >
+          npx --yes
+          -p semantic-release@26.0.3
+          -p @semantic-release/changelog@8.0.0
+          -p @semantic-release/git@12.0.0
+          -p conventional-changelog-conventionalcommits@10.4.3
+          semantic-release

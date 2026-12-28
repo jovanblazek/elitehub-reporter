@@ -45,28 +45,33 @@ Reporter can be setup just once per server.
 | `subscribe`   | Setup/update preferences |
 | `unsubscribe` | Remove saved preferences |
 
-## 💻 Environment Setup
+## ⚙️ How it works
 
-1. Create an app with a bot on Discord developer portal
-2. Copy `.env.example` file to `.env` file and fill in the values.
-3. Set your development server ID and bot token in `.env` file.
-4. Run `docker-compose up` to start the DB.
-5. Run `npm run migrate` to create the tables.
-6. Install the dependencies with `npm install`.
-7. Run `npm run register-commands dev` to register the commands on your testing server.
-8. Run `npm run dev` to start the bot.
+Reporter is a single Rust binary that stores its data in one SQLite file. It keeps a connection to Discord for slash commands, and checks Galnet at startup and then 15 times a day.
 
-## 💿 Migrations
+A new article is translated, saved, and scheduled for every subscribed server. Servers that Discord could not deliver to are retried every five minutes, also after a restart.
 
-After changing the prisma schema, create a migration using following command:
+## 💻 Development
 
-```
-prisma migrate dev --name added_column
-```
+Requires stable [Rust](https://rustup.rs) and a C compiler.
 
-Whenever you make changes to your Prisma schema in the future, you manually need to invoke `prisma generate` in order to accommodate the changes in your Prisma Client API.
+1. Create an app with a bot on the Discord developer portal, and add it to a testing server
+2. Copy `.env.example` to `.env` and fill in the values
+3. Run `set -a; . ./.env; set +a; cargo run`
+
+The bot registers its slash commands when it starts. Data is stored in `reporter.db`, or in the file set by `DATABASE_PATH`.
+
+Run `cargo fmt`, `cargo clippy --all-targets` and `cargo test` before pushing.
+
+## 🚀 Deployment
+
+Build the `Dockerfile` and set the variables from `.env.example`. Two things matter, whatever you deploy with:
+
+- Mount a persistent volume to `/data`, or all subscriptions are lost on redeploy
+- Stop the old container before starting the new one, or both may post the same news. Turn off rolling updates if your platform uses them
+
+`docker compose up -d --build` does both, with the variables in `.env`.
 
 ## 📖 Translations
 
-Bot utilizes [DeepL API](https://www.deepl.com/pro-api) for translating the Galnet articles. To get your API key, go to [DeepL](https://www.deepl.com/pro-api) and create a developer account for free.
-The translations are turned off in `development` environment to save API quota. In order to turn on the translations, you need to set `NODE_ENV=production` in `.env` file.
+The bot uses the [DeepL API](https://www.deepl.com/pro-api) to translate Galnet articles. Without a `DEEPL_API_KEY`, or when DeepL fails, Czech subscribers get the English text.
