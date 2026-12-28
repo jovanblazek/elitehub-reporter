@@ -1,3 +1,13 @@
+## [2.0.0](https://github.com/jovanblazek/elitehub-reporter/compare/v1.1.2...v2.0.0) (2026-12-28)
+
+### ⚠ BREAKING CHANGES
+
+* Rewrite the bot in Rust with SQLite ([#5](https://github.com/jovanblazek/elitehub-reporter/issues/5))
+
+### :sparkles: Features
+
+* Rewrite the bot in Rust with SQLite ([#5](https://github.com/jovanblazek/elitehub-reporter/issues/5)) ([c0cf0fe](https://github.com/jovanblazek/elitehub-reporter/commit/c0cf0fe2970489a8da1e59b6a91bbec974833103))
+
 ## [1.1.2](https://github.com/jovanblazek/ED-Reporter/compare/v1.1.1...v1.1.2) (2026-05-17)
 
 
