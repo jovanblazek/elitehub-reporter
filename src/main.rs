@@ -4,7 +4,7 @@ mod deepl;
 mod galnet;
 mod news;
 
-use std::{env, time::Duration};
+use std::{env, net::Ipv6Addr, time::Duration};
 
 use anyhow::{Context, Result};
 use tokio::{
@@ -63,7 +63,8 @@ async fn health_check() -> Result<()> {
     let Some(port) = var("PORT") else {
         return Ok(());
     };
-    let listener = TcpListener::bind(("0.0.0.0", port.parse()?)).await?;
+    // Accepts IPv4 too. In the container, "localhost" means IPv6 first.
+    let listener = TcpListener::bind((Ipv6Addr::UNSPECIFIED, port.parse()?)).await?;
     info!("Health check is listening on port {port}");
     loop {
         let (mut stream, _) = listener.accept().await?;

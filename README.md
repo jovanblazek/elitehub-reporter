@@ -65,21 +65,12 @@ Run `cargo fmt`, `cargo clippy --all-targets` and `cargo test` before pushing.
 
 ## 🚀 Deployment
 
-With `.env` filled in, run `docker compose up -d --build`. When you deploy the `Dockerfile` in another way, mount a persistent volume to `/data`, or all subscriptions are lost on redeploy.
+Build the `Dockerfile` and set the variables from `.env.example`. Two things matter, whatever you deploy with:
 
-### Migrating from the Postgres version
+- Mount a persistent volume to `/data`, or all subscriptions are lost on redeploy
+- Stop the old container before starting the new one, or both may post the same news. Turn off rolling updates if your platform uses them
 
-Stop the old bot first, or both will answer commands and post the news. Then, before starting the new one:
-
-```sh
-(cat src/schema.sql && psql "$POSTGRES_CONNECTION_STRING" -At -f scripts/export-postgres.sql) > import.sql
-docker compose build
-docker compose run --rm -T bot sh -c 'apk add -q sqlite && sqlite3 /data/reporter.db' < import.sql
-```
-
-If `psql` rejects the connection string, remove the `?schema=...` that Prisma adds to it.
-
-Keep the Postgres data until the new version has delivered some news. To roll back, stop the new bot and start the old one again. It does not know about subscription changes made since the migration, and may repost the latest articles.
+`docker compose up -d --build` does both, with the variables in `.env`.
 
 ## 📖 Translations
 

@@ -115,7 +115,7 @@ async fn schedules_each_article_once_in_the_language_of_the_server() {
     let fixture = Fixture::new().await;
     fixture.subscribe(1, Language::English);
     fixture.subscribe(2, Language::Czech);
-    // Same timestamp: the old bot could repost one of these
+    // Same timestamp, so they can only be told apart by id
     fixture.mock_galnet(&["a", "b"], &now()).await;
     fixture.mock_deepl().await;
 
